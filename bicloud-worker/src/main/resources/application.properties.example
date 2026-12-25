@@ -31,6 +31,3 @@ bicloud.gateway.port=9000
 # Authentication - must be the SAME as bicloud.api-key on the control plane
 bicloud.api-key=CHANGE_ME
 
-
-bicloud.gateway.url=http://localhost:9000
-bicloud.gateway.api-key=CHANGE_ME
