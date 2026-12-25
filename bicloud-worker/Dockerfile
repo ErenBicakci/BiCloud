@@ -16,6 +16,5 @@ COPY --from=builder /app/target/bicloud-worker-*.jar app.jar
 
 EXPOSE 8081
 
-# Worker, Docker socket'e erişmek için docker grubunda olmalı.
-# Docker GID Linux'ta genellikle 999'dur — docker-compose'daki group_add ile eşleşmeli.
+# The worker manages containers through the Docker socket: mount it when running this image.
 ENTRYPOINT ["java", "-jar", "app.jar"]

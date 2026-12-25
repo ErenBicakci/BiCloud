@@ -117,7 +117,7 @@ class WorkerScoringServiceTest {
     }
 
     @Test
-    @DisplayName("calculateScore -> %100 CPU ve tam dolu RAM ile 0 puan verir")
+    @DisplayName("calculateScore -> returns 0 for 100% CPU and completely full RAM")
     void calculateScore_fullyLoadedWorkerGetsZeroScore() {
         activeState.setCpuUsagePercent(100);
         activeState.setUsedMemoryMb(8192);
