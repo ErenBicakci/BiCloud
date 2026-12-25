@@ -50,8 +50,10 @@ public class ContainerHealthScheduler {
                                 .message("Container state: " + state)
                                 .build();
 
-                        controlPlaneClient.sendContainerStatusUpdate(update);
-                        reportedDeadContainers.add(containerId);
+                        // not delivered -> stays unreported and is sent again on the next check
+                        if (controlPlaneClient.sendContainerStatusUpdate(update)) {
+                            reportedDeadContainers.add(containerId);
+                        }
                     }
                 } else if ("running".equalsIgnoreCase(state)) {
                     reportedDeadContainers.remove(containerId);
