@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [bicloud-control-plane, bicloud-worker, bicloud-gateway]
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: ${{ matrix.module }}/pom.xml
+      - run: ./mvnw -B -ntp test
+
+  frontend:
+    name: bicloud-front-end
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bicloud-front-end
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: bicloud-front-end/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
