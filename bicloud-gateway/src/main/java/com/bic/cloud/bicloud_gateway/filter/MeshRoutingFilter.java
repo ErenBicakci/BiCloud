@@ -12,7 +12,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
-import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -109,8 +108,10 @@ public class MeshRoutingFilter implements GlobalFilter, Ordered {
         if (local.isPresent()) {
             URI targetUri = buildLocalUri(local.get(), target, exchange);
             log.debug("[Mesh] local {} {} -> {}", exchange.getRequest().getMethod(), rawPath, targetUri);
-            exchange.getAttributes().put(ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR, targetUri);
-            return chain.filter(stripInternalHeaders(exchange));
+            return ReplicaFailover.forward(stripInternalHeaders(exchange), chain, targetUri,
+                    () -> registry.instances(target.project(), target.service()).stream()
+                            .map(i -> buildLocalUri(i, target, exchange))
+                            .toList());
         }
 
         if (gatewayHop) {
@@ -143,10 +144,8 @@ public class MeshRoutingFilter implements GlobalFilter, Ordered {
                 ? usable.get(0)
                 : usable.get(ThreadLocalRandom.current().nextInt(usable.size()));
 
-        String query = exchange.getRequest().getURI().getRawQuery();
-        URI targetUri = URI.create("http://" + chosen.getWorkerIp() + ":" + remoteGatewayPort
-                + exchange.getRequest().getURI().getRawPath()
-                + (query != null ? "?" + query : ""));
+        URI original = exchange.getRequest().getURI();
+        URI targetUri = remoteUri(chosen, remoteGatewayPort, original);
 
         log.info("[Mesh] remote {} {} -> {} (hops={})",
                 exchange.getRequest().getMethod(),
@@ -159,9 +158,17 @@ public class MeshRoutingFilter implements GlobalFilter, Ordered {
                     h.set(CALLER_PROJECT_HEADER, target.project());
                 }))
                 .build();
-        mutated.getAttributes().put(ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR, targetUri);
 
-        return chain.filter(mutated);
+        return ReplicaFailover.forward(mutated, chain, targetUri, () -> usable.stream()
+                .map(e -> remoteUri(e, remoteGatewayPort, original))
+                .toList());
+    }
+
+    static URI remoteUri(MeshEndpointDto endpoint, int gatewayPort, URI original) {
+        String query = original.getRawQuery();
+        return URI.create("http://" + endpoint.getWorkerIp() + ":" + gatewayPort
+                + original.getRawPath()
+                + (query != null ? "?" + query : ""));
     }
 
     static ServerWebExchange stripInternalHeaders(ServerWebExchange exchange) {
