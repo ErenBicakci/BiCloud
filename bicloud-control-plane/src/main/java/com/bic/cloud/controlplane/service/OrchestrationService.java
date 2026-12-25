@@ -251,6 +251,16 @@ public class OrchestrationService {
         }
     }
 
+    public void resetDeployFailures(Long imageId, BicloudUserDetails caller) {
+
+        projectImageService.resetDeployFailures(imageId, caller);
+
+        // Retry now instead of leaving it to self-healing: after a crash loop the
+        // crashed replicas are still inside the detection window, so the next round
+        // would put the service straight back into cooldown.
+        deploymentService.deployAsync(imageId);
+    }
+
     public void scale(Long imageId, int newReplicas, BicloudUserDetails caller) {
 
         ProjectImage image = projectImageService.findByIdWithProject(imageId);
