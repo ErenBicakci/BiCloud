@@ -226,10 +226,16 @@ public class DeploymentService {
                         workerHttpClient.createContainer(bestWorker, request);
 
                 ProjectImage freshImage = projectImageRepository.findByIdForDeployment(projectImage.getId()).orElse(null);
-                int freshEffectiveDesired = freshImage != null && !freshImage.isStoppedByUser()
-                        ? freshImage.getDesiredReplicas() : 0;
+                if (freshImage == null) {
+                    // The instance row was deleted with the service, so there is
+                    // nothing to update: only the container itself is left.
+                    log.warn("[Deploy] Service '{}' was deleted while container was creating. Removing container {}.",
+                            currentImage.getServiceName(), response.getContainerId());
+                    discardCreatedContainer(bestWorker, response.getContainerId());
+                    break;
+                }
 
-                if (freshImage == null || freshImage.isStoppedByUser() || freshEffectiveDesired <= 0) {
+                if (freshImage.isStoppedByUser() || freshImage.getDesiredReplicas() <= 0) {
                     log.warn("[Deploy] Service '{}' was stopped while container was creating. Cleaning up container {} immediately.",
                             currentImage.getServiceName(), response.getContainerId());
                     instance.setDockerContainerId(response.getContainerId());
