@@ -119,12 +119,16 @@ state.
 | Worker health | 20 s | `OFFLINE` after 30 s without heartbeat; its containers `FAILED` after 60 s |
 | Self-healing | 30 s | Replaces failed replicas, removes extras, fails `PENDING` > 20 min |
 | Snapshots (worker) | 15 s | Full container list + metrics for reconciliation |
-| Container health (worker) | 10 s | Reports exited containers; the gateway drops them at once |
+| Container health (worker) | 10 s | Reports exited containers so the gateway drops them at once; removes them after an hour |
 | Route reconcile (gateway) | 30 s | Prunes routes to dead containers |
 
 A service that fails 5 deploys in a row, or has 5 replicas started within the
 last 5 minutes fail, enters a 5-minute cooldown instead of retrying forever.
 "Reset Cooldown" in the dashboard retries immediately.
+
+Until a dead replica is reported, the gateway covers for it: if no connection
+opens within 2 s, the request goes to another replica on the same machine. A
+request that was already sent is never repeated, as it may have been processed.
 
 </details>
 
@@ -268,6 +272,11 @@ It runs **stateless HTTP services only**. Not supported:
 - **TLS and DNS**: no certificate automation or public DNS records.
 - **Private registries and secrets**: no registry credentials or encrypted
   secrets; configuration is plain environment variables.
-- **Durable observability**: metrics and logs are kept in memory only.
+- **Durable observability**: metrics are kept in memory only, and logs are read
+  from Docker, so they are gone once an exited container is removed (after an
+  hour, `worker.exited-container-retention`).
+- **Failover across machines**: a gateway retries its local replicas only. If
+  the last one on a machine dies, requests arriving there fail until it is
+  reported.
 - **High availability of the control plane**: it is a single instance with a
   single PostgreSQL database.
