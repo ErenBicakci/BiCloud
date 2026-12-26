@@ -223,6 +223,13 @@ public class DockerContainerService {
         log.info("Container removed: {}", containerId);
     }
 
+    /** Without force, so Docker refuses if the container was started again meanwhile. */
+    public void removeExitedContainer(String containerId) {
+        onManagedContainer(containerId, "remove",
+                () -> dockerClient.removeContainerCmd(containerId).exec());
+        log.info("Exited container removed: {}", containerId);
+    }
+
     public String getContainerLogs(String containerId, int tailLines) {
         int safeTailLines = clampLogTail(tailLines);
         return onManagedContainer(containerId, "logs", () -> {

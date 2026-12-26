@@ -46,11 +46,13 @@ public class WorkerHealthScheduler {
         markOffline(staleOverloadedWorkers);
 
         Instant failThreshold = Instant.now().minusSeconds(CONTAINER_FAIL_TIMEOUT_SECONDS);
-        List<WorkerState> deadWorkers = stateRepository
-                .findByStatusAndLastHeartbeatBefore(WorkerState.NodeStatus.OFFLINE, failThreshold);
-
-        for (WorkerState state : deadWorkers) {
-            markWorkerContainersFailed(state.getWorker().getId(), state.getWorker().getWorkerName());
+        // MAINTENANCE only blocks new work and is never turned into OFFLINE, but if
+        // such a worker dies its containers still have to be replaced.
+        for (WorkerState.NodeStatus status : List.of(
+                WorkerState.NodeStatus.OFFLINE, WorkerState.NodeStatus.MAINTENANCE)) {
+            for (WorkerState state : stateRepository.findByStatusAndLastHeartbeatBefore(status, failThreshold)) {
+                markWorkerContainersFailed(state.getWorker().getId(), state.getWorker().getWorkerName());
+            }
         }
     }
 
@@ -79,7 +81,7 @@ public class WorkerHealthScheduler {
             return;
         }
 
-        log.warn("Marking {} orphaned container(s) as FAILED for OFFLINE worker '{}'",
+        log.warn("Marking {} orphaned container(s) as FAILED for silent worker '{}'",
                 orphans.size(), workerName);
 
         auditService.workerAction(COMPONENT, AuditEvent.AuditAction.WORKER_OFFLINE,

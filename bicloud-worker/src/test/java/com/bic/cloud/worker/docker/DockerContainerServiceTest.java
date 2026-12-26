@@ -55,4 +55,20 @@ class DockerContainerServiceTest {
 
         verify(dockerClient).removeContainerCmd("app");
     }
+
+    @Test
+    void cleanupOfExitedContainersOnlyTouchesManagedOnesAndNeverForces() {
+        when(dockerClient.inspectContainerCmd("app").exec().getConfig().getLabels())
+                .thenReturn(Map.of("bicloud.managed", "true"));
+        when(dockerClient.inspectContainerCmd("postgres").exec().getConfig().getLabels()).thenReturn(Map.of());
+
+        service.removeExitedContainer("app");
+        assertThatThrownBy(() -> service.removeExitedContainer("postgres"))
+                .isInstanceOf(DockerOperationException.class);
+
+        verify(dockerClient).removeContainerCmd("app");
+        verify(dockerClient.removeContainerCmd("app"), never()).withForce(true);
+        verify(dockerClient.removeContainerCmd("app"), never()).withRemoveVolumes(true);
+        verify(dockerClient, never()).removeContainerCmd("postgres");
+    }
 }

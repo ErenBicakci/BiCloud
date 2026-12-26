@@ -116,7 +116,7 @@ public class ProjectController {
             @PathVariable Long imageId,
             @AuthenticationPrincipal BicloudUserDetails caller) {
 
-        projectImageService.resetDeployFailures(imageId, caller);
+        orchestrationService.resetDeployFailures(imageId, caller);
         return ResponseEntity.ok().build();
     }
 }

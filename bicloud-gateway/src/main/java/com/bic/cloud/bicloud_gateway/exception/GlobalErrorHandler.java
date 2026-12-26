@@ -11,6 +11,7 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.net.ConnectException;
+import java.net.NoRouteToHostException;
 import java.time.Instant;
 
 
@@ -49,6 +50,7 @@ public class GlobalErrorHandler implements ErrorWebExceptionHandler {
             return HttpStatus.valueOf(rse.getStatusCode().value());
         }
         if (ex instanceof ConnectException
+                || ex instanceof NoRouteToHostException
                 || ex.getCause() instanceof ConnectException) {
             return HttpStatus.BAD_GATEWAY;
         }

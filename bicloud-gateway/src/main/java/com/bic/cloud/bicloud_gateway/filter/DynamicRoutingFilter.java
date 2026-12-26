@@ -83,7 +83,8 @@ public class DynamicRoutingFilter implements GlobalFilter, Ordered {
         }
 
         ServiceInstance instance = resolved.get();
-        URI targetUri = buildTargetUri(instance, exchange.getRequest().getURI());
+        URI original = exchange.getRequest().getURI();
+        URI targetUri = buildTargetUri(instance, original);
 
         log.debug("[{}:{}] {} {} -> {}",
                 host.project(), host.service(),
@@ -91,9 +92,10 @@ public class DynamicRoutingFilter implements GlobalFilter, Ordered {
                 exchange.getRequest().getURI().getRawPath(),
                 targetUri);
 
-        exchange.getAttributes().put(ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR, targetUri);
-
-        return chain.filter(MeshRoutingFilter.stripInternalHeaders(exchange));
+        return ReplicaFailover.forward(MeshRoutingFilter.stripInternalHeaders(exchange), chain, targetUri,
+                () -> registry.instances(host.project(), host.service()).stream()
+                        .map(i -> buildTargetUri(i, original))
+                        .toList());
     }
 
     private Mono<Void> forwardToRemoteGateway(ServerWebExchange exchange,
@@ -133,10 +135,8 @@ public class DynamicRoutingFilter implements GlobalFilter, Ordered {
                             ? usable.get(0)
                             : usable.get(ThreadLocalRandom.current().nextInt(usable.size()));
 
-                    String query = exchange.getRequest().getURI().getRawQuery();
-                    URI targetUri = URI.create("http://" + chosen.getWorkerIp() + ":" + remoteGatewayPort
-                            + exchange.getRequest().getURI().getRawPath()
-                            + (query != null ? "?" + query : ""));
+                    URI original = exchange.getRequest().getURI();
+                    URI targetUri = MeshRoutingFilter.remoteUri(chosen, remoteGatewayPort, original);
 
                     log.info("[NS-remote] {} {} -> {} | route=[{}:{}]",
                             exchange.getRequest().getMethod(),
@@ -152,10 +152,11 @@ public class DynamicRoutingFilter implements GlobalFilter, Ordered {
                                 h.set(MeshRoutingFilter.GATEWAY_KEY_HEADER, gatewayApiKey);
                             }))
                             .build();
-                    mutated.getAttributes().put(ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR, targetUri);
                     mutated.getAttributes().put(ServerWebExchangeUtils.PRESERVE_HOST_HEADER_ATTRIBUTE, true);
 
-                    return chain.filter(mutated);
+                    return ReplicaFailover.forward(mutated, chain, targetUri, () -> usable.stream()
+                            .map(e -> MeshRoutingFilter.remoteUri(e, remoteGatewayPort, original))
+                            .toList());
                 });
     }
 

@@ -116,6 +116,38 @@ class DeploymentServiceConcurrencyTest {
         verify(workerClient).stopAndRemoveContainer(any(), eq("docker-late-1"));
     }
 
+    @Test
+    @DisplayName("a container created for a service that was deleted meanwhile is removed from the worker")
+    void containerOfDeletedServiceIsRemoved() {
+        ProjectImage image = saveImage("nginx:alpine", 1, 0);
+        WorkerNode worker = workerRepository.save(WorkerNode.builder()
+                .workerName("worker-1").totalCpuCores(4).totalMemoryMb(4096).serverPort(8081).build());
+
+        WorkerScoringService scoring = mock(WorkerScoringService.class);
+        when(scoring.selectAndReserveWorker(any(), anyInt(), anyLong())).thenAnswer(inv ->
+                Optional.of(instanceRepository.save(ContainerInstance.builder()
+                        .projectImage(inv.getArgument(0))
+                        .workerNode(worker)
+                        .status(ContainerInstance.InstanceStatus.PENDING)
+                        .build())));
+
+        WorkerHttpClient workerClient = mock(WorkerHttpClient.class);
+        when(workerClient.createContainer(any(), any())).thenAnswer(inv -> {
+            instanceRepository.deleteAll();
+            imageRepository.deleteAll();
+            return WorkerContainerCreateResponse.builder()
+                    .containerId("docker-orphan-1")
+                    .containerIp("172.18.0.8")
+                    .build();
+        });
+
+        deploymentService(scoring, workerClient)
+                .reconcileService(imageRepository.findByIdForDeployment(image.getId()).orElseThrow());
+
+        verify(workerClient).stopAndRemoveContainer(any(), eq("docker-orphan-1"));
+        assertThat(instanceRepository.count()).isZero();
+    }
+
     private ProjectImage saveImage(String imageName, int desiredReplicas, int failures) {
         BicloudUser owner = userRepository.save(BicloudUser.builder()
                 .username("owner").password("x").role("USER").build());

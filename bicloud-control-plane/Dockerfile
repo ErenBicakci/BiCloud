@@ -2,7 +2,7 @@
 FROM maven:3.9-eclipse-temurin-21-alpine AS builder
 WORKDIR /app
 
-# Bağımlılıkları önce indir (cache katmanı — src değişince yeniden indirmez)
+# Download dependencies first so source changes do not invalidate this layer
 COPY pom.xml .
 RUN mvn dependency:go-offline -q
 

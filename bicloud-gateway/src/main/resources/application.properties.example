@@ -14,6 +14,10 @@ bicloud.gateway.docker-host=unix:///var/run/docker.sock
 
 bicloud.gateway.network-scan-interval-ms=60000
 
+# How long opening a connection to a replica may take before the next replica is
+# tried. Does not limit how long the response takes.
+bicloud.gateway.connect-timeout-ms=2000
+
 # Fixed control plane address - can be overridden via compose env
 bicloud.control-plane.url=http://CONTROL_PLANE_IP:8080
 

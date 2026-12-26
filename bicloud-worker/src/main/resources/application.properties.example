@@ -13,6 +13,10 @@ worker.container-snapshot-initial-delay-ms=15000
 worker.http.connect-timeout-ms=3000
 worker.http.read-timeout-ms=10000
 
+# Exited containers are kept this long after the control plane was told, so
+# their logs can still be read in the dashboard. Then they are removed.
+worker.exited-container-retention=1h
+
 # Windows Docker Desktop:
 docker.host=npipe:////./pipe/docker_engine
 # Ubuntu/Linux:
@@ -31,6 +35,3 @@ bicloud.gateway.port=9000
 # Authentication - must be the SAME as bicloud.api-key on the control plane
 bicloud.api-key=CHANGE_ME
 
-
-bicloud.gateway.url=http://localhost:9000
-bicloud.gateway.api-key=CHANGE_ME

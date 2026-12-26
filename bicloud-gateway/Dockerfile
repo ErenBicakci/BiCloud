@@ -1,5 +1,5 @@
-# Alpine (musl) DEGIL — docker-java'nin unix socket katmani (junixsocket) musl'da
-# yuklenemiyor ve /var/run/docker.sock baglantisi "Connection refused" ile dusuyor.
+# Not Alpine: docker-java's unix socket layer (junixsocket) cannot load on musl and
+# connecting to /var/run/docker.sock fails with "Connection refused".
 FROM eclipse-temurin:21-jre
 
 RUN apt-get update \
@@ -12,7 +12,6 @@ COPY target/bicloud-gateway-*.jar app.jar
 
 EXPOSE 9000
 
-# Container içinde unix socket kullanılır (named pipe değil)
 ENV SPRING_APPLICATION_NAME=bicloud-gateway
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

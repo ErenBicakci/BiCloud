@@ -12,7 +12,7 @@
 	<artifactId>bicloud-control-plane</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>bicloud-control-plane</name>
-	<description>BIC Cloud Control Plane - Multi-tenant Lightweight Container Orchestration Core</description>
+	<description>BiCloud Control Plane - Multi-tenant Lightweight Container Orchestration Core</description>
 	<url/>
 	<licenses>
 		<license/>

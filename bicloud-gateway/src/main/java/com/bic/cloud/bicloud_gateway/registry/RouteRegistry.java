@@ -113,6 +113,12 @@ public class RouteRegistry {
         return Optional.ofNullable(route.nextInstance());
     }
 
+    /** All replicas of one service of one project. */
+    public List<ServiceInstance> instances(String projectName, String serviceName) {
+        ServiceRoute route = routes.get(ServiceRoute.buildKey(projectName, serviceName));
+        return route == null ? List.of() : List.copyOf(route.getInstances());
+    }
+
     public boolean isExternallyExposed(String projectName, String serviceName) {
         String key = ServiceRoute.buildKey(projectName, serviceName);
         ServiceRoute route = routes.get(key);

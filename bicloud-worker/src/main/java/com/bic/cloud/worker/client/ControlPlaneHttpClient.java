@@ -69,7 +69,8 @@ public class ControlPlaneHttpClient {
         }
     }
 
-    public void sendContainerStatusUpdate(ContainerStatusUpdateRequest request) {
+    /** @return whether the control plane accepted the update */
+    public boolean sendContainerStatusUpdate(ContainerStatusUpdateRequest request) {
 
         try {
             restClient.post()
@@ -81,8 +82,10 @@ public class ControlPlaneHttpClient {
 
             log.debug("Container status update sent: containerId={}, status={}",
                     request.getDockerContainerId(), request.getStatus());
+            return true;
         } catch (Exception e) {
             log.warn("Container status update failed: {}", e.getMessage());
+            return false;
         }
     }
 

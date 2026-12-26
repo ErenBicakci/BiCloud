@@ -12,7 +12,7 @@
 	<artifactId>bicloud-worker</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>bicloud-worker</name>
-	<description>BicCloud Worker Node Agent - Manages Docker containers and reports to Control Plane</description>
+	<description>BiCloud Worker Node Agent - Manages Docker containers and reports to Control Plane</description>
 	<url/>
 	<licenses>
 		<license/>
